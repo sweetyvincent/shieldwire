@@ -583,6 +583,18 @@ app.get('/api/report/:id', (req, res) => {
   }
 });
 
+// Serve static React build files if they exist (production deployment)
+const distDir = path.resolve(__dirname, '../dist');
+if (fs.existsSync(distDir)) {
+  console.log(`Serving static production build from: ${distDir}`);
+  app.use(express.static(distDir));
+  app.get('*', (req, res) => {
+    if (!req.path.startsWith('/api') && !req.path.startsWith('/uploads')) {
+      res.sendFile(path.join(distDir, 'index.html'));
+    }
+  });
+}
+
 // Server bootup
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
