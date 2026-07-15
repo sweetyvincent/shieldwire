@@ -38,6 +38,19 @@ const createCustomIcon = (type: string, severity: string) => {
   });
 };
 
+const STATIC_FALLBACK_EVENTS: CrimeEvent[] = [
+  { id: 'evt-1', type: 'digital_arrest', lat: 19.0760, lng: 72.8777, city: 'Mumbai', severity: 'high', timestamp: '2026-07-15T10:30:00Z', description: 'Senior citizen defrauded of ₹45 Lakhs by scammers posing as CBI officials threatening immediate arrest over fake drug package.' },
+  { id: 'evt-2', type: 'upi_fraud', lat: 28.7041, lng: 77.1025, city: 'Delhi', severity: 'medium', timestamp: '2026-07-14T14:20:00Z', description: 'Phishing scam involving fake electricity bill payment requests via UPI links. Multiple victims reported in Dwarka.' },
+  { id: 'evt-3', type: 'counterfeit', lat: 12.9716, lng: 77.5946, city: 'Bengaluru', severity: 'high', timestamp: '2026-07-15T09:15:00Z', description: 'Counterfeit detection squad seized ₹5.2 Lakhs in high-quality fake ₹500 notes from a retail distribution agent near Majestic.' },
+  { id: 'evt-4', type: 'digital_arrest', lat: 17.3850, lng: 78.4867, city: 'Hyderabad', severity: 'high', timestamp: '2026-07-13T17:45:00Z', description: 'IT professional forced into a 36-hour "digital arrest" via Skype, coerced into transferring ₹12 Lakhs to dummy accounts.' },
+  { id: 'evt-5', type: 'upi_fraud', lat: 18.5204, lng: 73.8567, city: 'Pune', severity: 'low', timestamp: '2026-07-12T11:00:00Z', description: 'Fake OLX buyer QR code scam. Victim lost ₹25,000 trying to receive payment for a listed washing machine.' },
+  { id: 'evt-6', type: 'other', lat: 26.9124, lng: 75.7873, city: 'Jaipur', severity: 'medium', timestamp: '2026-07-14T08:00:00Z', description: 'Part-time job telegram scam. Victims promised high returns for liking YouTube videos, then forced into task deposits.' },
+  { id: 'evt-7', type: 'counterfeit', lat: 22.5726, lng: 88.3639, city: 'Kolkata', severity: 'medium', timestamp: '2026-07-11T13:40:00Z', description: 'Bank teller flagged three suspicious ₹500 notes with missing micro-print and identical serial numbers.' },
+  { id: 'evt-8', type: 'digital_arrest', lat: 26.8467, lng: 80.9462, city: 'Lucknow', severity: 'high', timestamp: '2026-07-15T15:00:00Z', description: 'Retired professor targeted by fake TRAI helpline impersonators claiming his Aadhaar was used for illegal SIM cards.' },
+  { id: 'evt-9', type: 'upi_fraud', lat: 23.0225, lng: 72.5714, city: 'Ahmedabad', severity: 'medium', timestamp: '2026-07-10T16:50:00Z', description: 'Scammer sent ₹10 via UPI to establish trust, then sent a fake "money received" screenshot request to reverse ₹15,000.' },
+  { id: 'evt-10', type: 'digital_arrest', lat: 30.7333, lng: 76.7794, city: 'Chandigarh', severity: 'high', timestamp: '2026-07-13T10:10:00Z', description: 'Digital arrest attempt targeting a local businesswoman. Scammers posed as Mumbai Police Customs Division.' }
+];
+
 const CrimeMap: React.FC = () => {
   const [events, setEvents] = useState<CrimeEvent[]>([]);
   const [selectedType, setSelectedType] = useState<string>('all');
@@ -49,13 +62,21 @@ const CrimeMap: React.FC = () => {
     const fetchEvents = async () => {
       try {
         setLoading(true);
-        const res = await fetch(`/api/crime-events?type=${selectedType}&severity=${selectedSeverity}`);
+        const res = await fetch(`./api/crime-events?type=${selectedType}&severity=${selectedSeverity}`);
         if (res.ok) {
           const data = await res.json();
           setEvents(data);
+        } else {
+          throw new Error('API request failed');
         }
       } catch (err) {
-        console.error('Failed to fetch crime events:', err);
+        console.warn('Failed to fetch crime events, loading static fallback:', err);
+        const filtered = STATIC_FALLBACK_EVENTS.filter(e => {
+          if (selectedType !== 'all' && e.type !== selectedType) return false;
+          if (selectedSeverity !== 'all' && e.severity !== selectedSeverity) return false;
+          return true;
+        });
+        setEvents(filtered);
       } finally {
         setLoading(false);
       }

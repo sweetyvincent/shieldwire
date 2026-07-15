@@ -20,6 +20,56 @@ interface GraphEdge {
   relationship: string;
 }
 
+const STATIC_FALLBACK_NODES: any[] = [
+  // Cluster A: Fake CBI Ring
+  { id: 'node-A1', type: 'scammer_number', label: '+91 98765 12345', cluster_id: 'Cluster A', risk_score: 95 },
+  { id: 'node-A2', type: 'scammer_number', label: '+91 99887 76655', cluster_id: 'Cluster A', risk_score: 88 },
+  { id: 'node-A3', type: 'mule_account', label: 'SBI AC-2049583920', cluster_id: 'Cluster A', risk_score: 92 },
+  { id: 'node-A4', type: 'mule_account', label: 'HDFC AC-9948573620', cluster_id: 'Cluster A', risk_score: 89 },
+  { id: 'node-A5', type: 'victim_report', label: 'Report #CBI-492', cluster_id: 'Cluster A', risk_score: 40 },
+  { id: 'node-A6', type: 'victim_report', label: 'Report #CBI-839', cluster_id: 'Cluster A', risk_score: 40 },
+  { id: 'node-A7', type: 'device_fingerprint', label: 'IMEI: 358294857392810', cluster_id: 'Cluster A', risk_score: 90 },
+
+  // Cluster B: UPI Mule Network
+  { id: 'node-B1', type: 'mule_account', label: 'ICICI VPA: pay.scam@okaxis', cluster_id: 'Cluster B', risk_score: 98 },
+  { id: 'node-B2', type: 'mule_account', label: 'Paytm VPA: refund.help@paytm', cluster_id: 'Cluster B', risk_score: 94 },
+  { id: 'node-B3', type: 'scammer_number', label: '+91 88776 55443', cluster_id: 'Cluster B', risk_score: 85 },
+  { id: 'node-B4', type: 'victim_report', label: 'Report #UPI-109', cluster_id: 'Cluster B', risk_score: 30 },
+  { id: 'node-B5', type: 'victim_report', label: 'Report #UPI-220', cluster_id: 'Cluster B', risk_score: 30 },
+  { id: 'node-B6', type: 'device_fingerprint', label: 'IMEI: 864930294857620', cluster_id: 'Cluster B', risk_score: 82 },
+
+  // Cluster C: FICN Distribution Ring
+  { id: 'node-C1', type: 'mule_account', label: 'PNB AC-10394857630', cluster_id: 'Cluster C', risk_score: 87 },
+  { id: 'node-C2', type: 'scammer_number', label: '+91 77665 44332', cluster_id: 'Cluster C', risk_score: 91 },
+  { id: 'node-C3', type: 'device_fingerprint', label: 'IMEI: 493029485762934', cluster_id: 'Cluster C', risk_score: 93 },
+  { id: 'node-C4', type: 'victim_report', label: 'Report #FICN-003', cluster_id: 'Cluster C', risk_score: 50 },
+  { id: 'node-C5', type: 'victim_report', label: 'Report #FICN-012', cluster_id: 'Cluster C', risk_score: 50 }
+];
+
+const STATIC_FALLBACK_LINKS: any[] = [
+  // Cluster A connections
+  { source: 'node-A1', target: 'node-A3', relationship: 'transferred_to' },
+  { source: 'node-A2', target: 'node-A3', relationship: 'transferred_to' },
+  { source: 'node-A1', target: 'node-A7', relationship: 'used_device' },
+  { source: 'node-A2', target: 'node-A7', relationship: 'used_device' },
+  { source: 'node-A5', target: 'node-A1', relationship: 'flagged_scammer' },
+  { source: 'node-A6', target: 'node-A2', relationship: 'flagged_scammer' },
+  { source: 'node-A3', target: 'node-A4', relationship: 'mule_split_transfer' },
+
+  // Cluster B connections
+  { source: 'node-B3', target: 'node-B6', relationship: 'used_device' },
+  { source: 'node-B1', target: 'node-B6', relationship: 'associated_with' },
+  { source: 'node-B2', target: 'node-B6', relationship: 'associated_with' },
+  { source: 'node-B4', target: 'node-B1', relationship: 'sent_payment_to' },
+  { source: 'node-B5', target: 'node-B2', relationship: 'sent_payment_to' },
+
+  // Cluster C connections
+  { source: 'node-C2', target: 'node-C3', relationship: 'used_device' },
+  { source: 'node-C1', target: 'node-C3', relationship: 'associated_with' },
+  { source: 'node-C4', target: 'node-C2', relationship: 'sourced_counterfeit_from' },
+  { source: 'node-C5', target: 'node-C1', relationship: 'deposited_mule_account' }
+];
+
 const NetworkGraph: React.FC = () => {
   const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -55,7 +105,7 @@ const NetworkGraph: React.FC = () => {
   useEffect(() => {
     const fetchGraph = async () => {
       try {
-        const res = await fetch('/api/network-graph');
+        const res = await fetch('./api/network-graph');
         if (res.ok) {
           const raw = await res.json();
           // Map edges to links for react-force-graph-2d
@@ -66,9 +116,15 @@ const NetworkGraph: React.FC = () => {
           }));
           setData({ nodes: raw.nodes, links });
           setFilteredData({ nodes: raw.nodes, links });
+        } else {
+          throw new Error('API request failed');
         }
       } catch (err) {
-        console.error('Failed to fetch network graph:', err);
+        console.warn('Failed to fetch network graph, loading static fallback:', err);
+        const nodes = STATIC_FALLBACK_NODES as GraphNode[];
+        const links = STATIC_FALLBACK_LINKS as GraphEdge[];
+        setData({ nodes, links });
+        setFilteredData({ nodes, links });
       } finally {
         setLoading(false);
       }
