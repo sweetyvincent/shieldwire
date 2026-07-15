@@ -9,6 +9,8 @@
     "dev": "concurrently -n \"server,client\" -c \"cyan,green\" \"npm run dev:server\" \"npm run dev:client\"",
     "build": "tsc -b && vite build",
     "start": "tsx server/server.ts",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d dist",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -41,6 +43,7 @@
     "@vitejs/plugin-react": "^6.0.3",
     "autoprefixer": "^10.5.3",
     "concurrently": "^10.0.3",
+    "gh-pages": "^6.3.0",
     "oxlint": "^1.71.0",
     "postcss": "^8.5.19",
     "tailwindcss": "^4.3.2",
