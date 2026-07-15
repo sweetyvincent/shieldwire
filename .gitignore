@@ -27,3 +27,5 @@ dist-ssr
 shieldwire.db
 uploads/
 .agents/
+.env
+.env.*
