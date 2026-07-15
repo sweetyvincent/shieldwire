@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import TiltCard from '../components/TiltCard.tsx';
 import { ShieldCheck, ShieldX, HelpCircle, PhoneCall, AlertTriangle, ArrowRight, CornerDownRight, Loader2 } from 'lucide-react';
 
 interface AnalysisResult {
@@ -171,10 +172,13 @@ const FraudShield: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 relative overflow-hidden">
       
+      {/* Background Orbs */}
+      <div className="orb-glow-teal -top-40 -left-40 opacity-50"></div>
+
       {/* Page Header */}
-      <div className="mb-8">
+      <div className="mb-8 relative z-10">
         <h2 className="font-sans text-3xl font-bold tracking-tight text-brand-navy dark:text-white">
           Citizen Fraud Shield
         </h2>
@@ -183,11 +187,15 @@ const FraudShield: React.FC = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
         
         {/* Input and Controller (Left 2 cols) */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+          <div className="hud-panel bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+            <div className="hud-bracket hud-bracket-tl"></div>
+            <div className="hud-bracket hud-bracket-tr"></div>
+            <div className="hud-bracket hud-bracket-bl"></div>
+            <div className="hud-bracket hud-bracket-br"></div>
             
             {/* Demo selector */}
             <div className="mb-4">
@@ -260,79 +268,90 @@ const FraudShield: React.FC = () => {
 
           {/* Verdict Results Block */}
           {result && !loading && (
-            <div className={`border-2 rounded-2xl p-6 shadow-md transition-all duration-300 ${getVerdictDetails(result.verdict).bg}`}>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200/50 dark:border-slate-700/50 pb-4">
-                <div className="flex items-center gap-3">
-                  {getVerdictDetails(result.verdict).icon}
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                      {getVerdictDetails(result.verdict).title}
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Scanned at {new Date(result.timestamp).toLocaleTimeString()}
-                    </p>
+            <TiltCard maxRotation={6} glowOpacity={0.12}>
+              <div className={`hud-panel border-2 rounded-2xl p-6 shadow-md transition-all duration-300 ${getVerdictDetails(result.verdict).bg}`}>
+                <div className="hud-bracket hud-bracket-tl"></div>
+                <div className="hud-bracket hud-bracket-tr"></div>
+                <div className="hud-bracket hud-bracket-bl"></div>
+                <div className="hud-bracket hud-bracket-br"></div>
+                
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200/50 dark:border-slate-700/50 pb-4">
+                  <div className="flex items-center gap-3">
+                    {getVerdictDetails(result.verdict).icon}
+                    <div>
+                      <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+                        {getVerdictDetails(result.verdict).title}
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Scanned at {new Date(result.timestamp).toLocaleTimeString()}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-mono font-bold ${getVerdictDetails(result.verdict).badgeBg}`}>
+                      Risk Conf: {result.confidenceScore}%
+                    </span>
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <span className={`inline-block px-3 py-1 rounded-full text-xs font-mono font-bold ${getVerdictDetails(result.verdict).badgeBg}`}>
-                    Risk Conf: {result.confidenceScore}%
-                  </span>
-                </div>
-              </div>
-
-              {/* Red Flags */}
-              {result.redFlags.length > 0 && (
-                <div className="mt-5">
-                  <h4 className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
-                    Flagged Threat Indicators:
-                  </h4>
-                  <ul className="space-y-2">
-                    {result.redFlags.map((flag, idx) => (
-                      <li key={idx} className="flex items-start gap-2 text-sm text-slate-800 dark:text-slate-200">
-                        <CornerDownRight className="h-4 w-4 text-brand-red shrink-0 mt-0.5" />
-                        <span>{flag}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Action buttons */}
-              <div className="mt-6 pt-5 border-t border-slate-200/50 dark:border-slate-700/50 flex flex-wrap gap-3">
-                {result.verdict === 'high_risk' && (
-                  <button
-                    onClick={() => navigate(`/report?fraudCheckId=${result.id}`)}
-                    className="flex-1 min-w-[200px] px-4 py-2.5 bg-brand-red text-white font-semibold rounded-xl text-sm hover:bg-red-700 shadow-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
-                  >
-                    <span>Report to Cybercrime Cell</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
+                {/* Red Flags */}
+                {result.redFlags.length > 0 && (
+                  <div className="mt-5">
+                    <h4 className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
+                      Flagged Threat Indicators:
+                    </h4>
+                    <ul className="space-y-2">
+                      {result.redFlags.map((flag, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-sm text-slate-800 dark:text-slate-200">
+                          <CornerDownRight className="h-4 w-4 text-brand-red shrink-0 mt-0.5" />
+                          <span>{flag}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
-                
-                <button
-                  onClick={() => alert('Caller blocked. Safeguarding settings updated.')}
-                  className="px-4 py-2.5 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
-                >
-                  Block & Ignore
-                </button>
-                
-                <a
-                  href="tel:1930"
-                  className="px-4 py-2.5 bg-slate-800 text-white rounded-xl text-sm font-semibold hover:bg-slate-900 flex items-center justify-center gap-2 cursor-pointer transition-colors"
-                >
-                  <PhoneCall className="h-4 w-4" />
-                  <span>Call 1930 Helpline</span>
-                </a>
+
+                {/* Action buttons */}
+                <div className="mt-6 pt-5 border-t border-slate-200/50 dark:border-slate-700/50 flex flex-wrap gap-3">
+                  {result.verdict === 'high_risk' && (
+                    <button
+                      onClick={() => navigate(`/report?fraudCheckId=${result.id}`)}
+                      className="flex-1 min-w-[200px] px-4 py-2.5 bg-brand-red text-white font-semibold rounded-xl text-sm hover:bg-red-700 shadow-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <span>Report to Cybercrime Cell</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  )}
+                  
+                  <button
+                    onClick={() => alert('Caller blocked. Safeguarding settings updated.')}
+                    className="px-4 py-2.5 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
+                  >
+                    Block & Ignore
+                  </button>
+                  
+                  <a
+                    href="tel:1930"
+                    className="px-4 py-2.5 bg-slate-800 text-white rounded-xl text-sm font-semibold hover:bg-slate-900 flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <PhoneCall className="h-4 w-4" />
+                    <span>Call 1930 Helpline</span>
+                  </a>
+                </div>
               </div>
-            </div>
+            </TiltCard>
           )}
 
         </div>
 
         {/* History Panel (Right 1 col) */}
         <div className="lg:col-span-1">
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 h-full max-h-[600px] flex flex-col justify-between">
+          <div className="hud-panel bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 h-full max-h-[600px] flex flex-col justify-between">
+            <div className="hud-bracket hud-bracket-tl"></div>
+            <div className="hud-bracket hud-bracket-tr"></div>
+            <div className="hud-bracket hud-bracket-bl"></div>
+            <div className="hud-bracket hud-bracket-br"></div>
             <div>
               <h3 className="text-md font-bold text-slate-900 dark:text-white mb-4">
                 Recent Scans

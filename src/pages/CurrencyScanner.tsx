@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTheme } from '../context/ThemeContext.tsx';
+import TiltCard from '../components/TiltCard.tsx';
 import { Upload, HelpCircle, CheckCircle2, XCircle, AlertCircle, Loader2 } from 'lucide-react';
 
 interface FeatureCheck {
@@ -41,7 +42,7 @@ const CurrencyScanner: React.FC = () => {
     const formData = new FormData();
     if (isDemo) {
       formData.append('demo', 'true');
-      setPreviewUrl('/demo-note-500.jpg');
+      setPreviewUrl('./demo-note-500.jpg');
     } else if (file) {
       formData.append('image', file);
       formData.append('demo', 'false');
@@ -123,11 +124,21 @@ const CurrencyScanner: React.FC = () => {
     }
   };
 
+  const getGaugeStrokeDash = (score: number) => {
+    const radius = 32;
+    const circumference = 2 * Math.PI * radius;
+    const strokeDashoffset = circumference * (1 - score / 100);
+    return { circumference, strokeDashoffset };
+  };
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 relative overflow-hidden">
       
+      {/* Floating Glow Orbs */}
+      <div className="orb-glow-teal -top-40 -left-40 opacity-40"></div>
+
       {/* Page Header */}
-      <div className="mb-8">
+      <div className="mb-8 relative z-10">
         <h2 className="font-sans text-3xl font-bold tracking-tight text-brand-navy dark:text-white">
           Counterfeit Currency Scanner
         </h2>
@@ -136,11 +147,16 @@ const CurrencyScanner: React.FC = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
         
         {/* Left Side: Upload & Preview */}
         <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+          <div className="hud-panel bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+            <div className="hud-bracket hud-bracket-tl"></div>
+            <div className="hud-bracket hud-bracket-tr"></div>
+            <div className="hud-bracket hud-bracket-bl"></div>
+            <div className="hud-bracket hud-bracket-br"></div>
+            
             <h3 className="text-md font-bold text-slate-900 dark:text-white mb-4">
               Banknote Image Source
             </h3>
@@ -227,84 +243,90 @@ const CurrencyScanner: React.FC = () => {
         {/* Right Side: Scan Results Dashboard */}
         <div>
           {result && !loading ? (
-            <div className={`border rounded-2xl p-6 shadow-md ${getVerdictLabel(result.verdict).bg}`}>
-              
-              {/* Verdict header */}
-              <div className="flex justify-between items-start gap-4 border-b border-slate-200/50 dark:border-slate-700/50 pb-4">
-                <div>
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold font-mono mb-2 ${getVerdictLabel(result.verdict).badgeBg}`}>
-                    VERDICT: {result.verdict.toUpperCase()}
-                  </span>
-                  <h3 className={`text-xl font-bold ${getVerdictLabel(result.verdict).color}`}>
-                    {getVerdictLabel(result.verdict).title}
-                  </h3>
-                </div>
-
-                {/* SVG Gauge */}
-                <div className="relative flex items-center justify-center">
-                  <svg className="h-20 w-20 transform -rotate-90">
-                    <circle
-                      cx="40"
-                      cy="40"
-                      r="32"
-                      stroke={theme === 'dark' ? '#1E293B' : '#E2E8F0'}
-                      strokeWidth="6"
-                      fill="transparent"
-                    />
-                    <circle
-                      cx="40"
-                      cy="40"
-                      r="32"
-                      stroke={result.verdict === 'genuine' ? '#10B981' : result.verdict === 'suspicious' ? '#F59E0B' : '#EF4444'}
-                      strokeWidth="6"
-                      fill="transparent"
-                      strokeDasharray={2 * Math.PI * 32}
-                      strokeDashoffset={(2 * Math.PI * 32) * (1 - result.authenticityScore / 100)}
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <div className="absolute flex flex-col items-center justify-center">
-                    <span className="text-base font-mono font-bold text-slate-800 dark:text-white">
-                      {result.authenticityScore}
+            <TiltCard maxRotation={6} glowOpacity={0.12}>
+              <div className={`hud-panel border rounded-2xl p-6 shadow-md ${getVerdictLabel(result.verdict).bg}`}>
+                <div className="hud-bracket hud-bracket-tl"></div>
+                <div className="hud-bracket hud-bracket-tr"></div>
+                <div className="hud-bracket hud-bracket-bl"></div>
+                <div className="hud-bracket hud-bracket-br"></div>
+                
+                {/* Verdict header */}
+                <div className="flex justify-between items-start gap-4 border-b border-slate-200/50 dark:border-slate-700/50 pb-4">
+                  <div>
+                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold font-mono mb-2 ${getVerdictLabel(result.verdict).badgeBg}`}>
+                      VERDICT: {result.verdict.toUpperCase()}
                     </span>
-                    <span className="text-[8px] text-slate-400 dark:text-slate-500 uppercase font-bold font-mono">
-                      Auth Score
-                    </span>
+                    <h3 className={`text-xl font-bold ${getVerdictLabel(result.verdict).color}`}>
+                      {getVerdictLabel(result.verdict).title}
+                    </h3>
                   </div>
-                </div>
-              </div>
 
-              {/* Feature Checks */}
-              <div className="mt-5 space-y-3">
-                <h4 className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Security Feature Checklist
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {result.featureChecks.map((item, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center gap-2.5 p-2 bg-white/40 dark:bg-slate-900/40 rounded-lg border border-slate-200/50 dark:border-slate-800/50"
-                    >
-                      {getFeatureIcon(item.status)}
-                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-350">
-                        {item.feature}: <strong className="uppercase">{item.status}</strong>
+                  {/* SVG Gauge */}
+                  <div className="relative flex items-center justify-center">
+                    <svg className="h-20 w-20 transform -rotate-90">
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r="32"
+                        stroke={theme === 'dark' ? '#1E293B' : '#E2E8F0'}
+                        strokeWidth="6"
+                        fill="transparent"
+                      />
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r="32"
+                        stroke={result.verdict === 'genuine' ? '#10B981' : result.verdict === 'suspicious' ? '#F59E0B' : '#EF4444'}
+                        strokeWidth="6"
+                        fill="transparent"
+                        strokeDasharray={getGaugeStrokeDash(result.authenticityScore).circumference}
+                        strokeDashoffset={getGaugeStrokeDash(result.authenticityScore).strokeDashoffset}
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <div className="absolute flex flex-col items-center justify-center">
+                      <span className="text-base font-mono font-bold text-slate-800 dark:text-white">
+                        {result.authenticityScore}
+                      </span>
+                      <span className="text-[8px] text-slate-400 dark:text-slate-500 uppercase font-bold font-mono">
+                        Auth Score
                       </span>
                     </div>
-                  ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* AI Explanation details */}
-              <div className="mt-6 pt-5 border-t border-slate-200/50 dark:border-slate-700/50">
-                <h4 className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
-                  AI Forensic Examination Notes
-                </h4>
-                <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-sans">
-                  {result.explanation}
-                </p>
-              </div>
+                {/* Feature Checks */}
+                <div className="mt-5 space-y-3">
+                  <h4 className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    Security Feature Checklist
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {result.featureChecks.map((item, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center gap-2.5 p-2 bg-white/40 dark:bg-slate-900/40 rounded-lg border border-slate-200/50 dark:border-slate-800/50"
+                      >
+                        {getFeatureIcon(item.status)}
+                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-350">
+                          {item.feature}: <strong className="uppercase">{item.status}</strong>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-            </div>
+                {/* AI Explanation details */}
+                <div className="mt-6 pt-5 border-t border-slate-200/50 dark:border-slate-700/50">
+                  <h4 className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
+                    AI Forensic Examination Notes
+                  </h4>
+                  <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-sans">
+                    {result.explanation}
+                  </p>
+                </div>
+
+              </div>
+            </TiltCard>
           ) : (
             <div className="h-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/30 rounded-2xl p-8 text-center flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 py-16">
               <HelpCircle className="h-12 w-12 stroke-1 mb-3" />

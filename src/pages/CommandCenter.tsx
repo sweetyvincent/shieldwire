@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext.tsx';
+import TiltCard from '../components/TiltCard.tsx';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import L from 'leaflet';
 import { Activity, ShieldAlert, ShieldX, TrendingUp, AlertCircle, MapPin, Network, ArrowRight } from 'lucide-react';
@@ -108,10 +109,21 @@ const CommandCenter: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-brand-darkbg text-slate-150 p-6 sm:p-8 space-y-8 font-mono">
+    <div className="min-h-[calc(100vh-4rem)] bg-brand-darkbg text-slate-150 p-6 sm:p-8 space-y-8 font-mono relative overflow-hidden">
       
+      {/* 3D Perspective HUD Grid */}
+      <div className="hud-grid-background opacity-45">
+        <div className="perspective-wrapper">
+          <div className="tilted-grid-mesh"></div>
+        </div>
+      </div>
+
+      {/* Floating Tactical Orbs */}
+      <div className="orb-glow-teal -top-40 -left-40"></div>
+      <div className="orb-glow-red -bottom-40 -right-40"></div>
+
       {/* Dashboard Top Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative z-10">
         <div>
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-red-500 animate-ping"></span>
@@ -123,87 +135,115 @@ const CommandCenter: React.FC = () => {
           </h2>
         </div>
         
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 text-right">
+        <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 text-right backdrop-blur-md">
           <span className="text-[10px] text-slate-500 block">SYSTEM INTEGRITY INDEX</span>
           <span className="text-brand-teal text-sm font-bold">99.84% OPERATIONAL</span>
         </div>
       </div>
 
       {/* KPI Stats Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
         
         {/* Alerts Flagged */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800 flex items-center justify-between">
-          <div>
-            <span className="text-[10px] text-slate-500 uppercase font-bold block">Total Scams Flagged</span>
-            <span className="text-2xl font-bold text-white mt-1 block">
-              {stats.totalScamsFlagged.toLocaleString()}
-            </span>
-            <span className="text-[9px] text-brand-teal mt-1 block">+12 in past hr</span>
+        <TiltCard maxRotation={8} glowOpacity={0.12}>
+          <div className="hud-panel glass-panel p-5 rounded-2xl border border-slate-800 flex items-center justify-between h-full min-h-[110px]">
+            <div className="hud-bracket hud-bracket-tl"></div>
+            <div className="hud-bracket hud-bracket-tr"></div>
+            <div className="hud-bracket hud-bracket-bl"></div>
+            <div className="hud-bracket hud-bracket-br"></div>
+            <div>
+              <span className="text-[10px] text-slate-500 uppercase font-bold block">Total Scams Flagged</span>
+              <span className="text-2xl font-bold text-white mt-1 block">
+                {stats.totalScamsFlagged.toLocaleString()}
+              </span>
+              <span className="text-[9px] text-brand-teal mt-1 block">+12 in past hr</span>
+            </div>
+            <div className="p-3 bg-red-950/40 text-brand-red rounded-xl border border-red-500/20">
+              <ShieldAlert className="h-6 w-6" />
+            </div>
           </div>
-          <div className="p-3 bg-red-950/40 text-brand-red rounded-xl border border-red-500/20">
-            <ShieldAlert className="h-6 w-6" />
-          </div>
-        </div>
+        </TiltCard>
 
         {/* Amount Saved */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800 flex items-center justify-between">
-          <div>
-            <span className="text-[10px] text-slate-500 uppercase font-bold block">Estimated Protected Funds</span>
-            <span className="text-2xl font-bold text-emerald-450 mt-1 block font-sans">
-              {stats.amountSavedDisplay}
-            </span>
-            <span className="text-[9px] text-emerald-500 mt-1 block">Prevented Losses</span>
+        <TiltCard maxRotation={8} glowOpacity={0.12}>
+          <div className="hud-panel glass-panel p-5 rounded-2xl border border-slate-800 flex items-center justify-between h-full min-h-[110px]">
+            <div className="hud-bracket hud-bracket-tl"></div>
+            <div className="hud-bracket hud-bracket-tr"></div>
+            <div className="hud-bracket hud-bracket-bl"></div>
+            <div className="hud-bracket hud-bracket-br"></div>
+            <div>
+              <span className="text-[10px] text-slate-500 uppercase font-bold block">Estimated Protected Funds</span>
+              <span className="text-2xl font-bold text-emerald-450 mt-1 block font-sans">
+                {stats.amountSavedDisplay}
+              </span>
+              <span className="text-[9px] text-emerald-500 mt-1 block">Prevented Losses</span>
+            </div>
+            <div className="p-3 bg-emerald-950/40 text-emerald-500 rounded-xl border border-emerald-500/20">
+              <TrendingUp className="h-6 w-6" />
+            </div>
           </div>
-          <div className="p-3 bg-emerald-950/40 text-emerald-500 rounded-xl border border-emerald-500/20">
-            <TrendingUp className="h-6 w-6" />
-          </div>
-        </div>
+        </TiltCard>
 
         {/* Hotspots */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800 flex items-center justify-between">
-          <div>
-            <span className="text-[10px] text-slate-500 uppercase font-bold block">Active Hotspots</span>
-            <span className="text-2xl font-bold text-amber-450 mt-1 block">
-              {stats.activeHotspots}
-            </span>
-            <span className="text-[9px] text-amber-500 mt-1 block">Municipal Sectors</span>
+        <TiltCard maxRotation={8} glowOpacity={0.12}>
+          <div className="hud-panel glass-panel p-5 rounded-2xl border border-slate-800 flex items-center justify-between h-full min-h-[110px]">
+            <div className="hud-bracket hud-bracket-tl"></div>
+            <div className="hud-bracket hud-bracket-tr"></div>
+            <div className="hud-bracket hud-bracket-bl"></div>
+            <div className="hud-bracket hud-bracket-br"></div>
+            <div>
+              <span className="text-[10px] text-slate-500 uppercase font-bold block">Active Hotspots</span>
+              <span className="text-2xl font-bold text-amber-450 mt-1 block">
+                {stats.activeHotspots}
+              </span>
+              <span className="text-[9px] text-amber-500 mt-1 block">Municipal Sectors</span>
+            </div>
+            <div className="p-3 bg-amber-950/40 text-amber-500 rounded-xl border border-amber-500/20">
+              <MapPin className="h-6 w-6" />
+            </div>
           </div>
-          <div className="p-3 bg-amber-950/40 text-amber-500 rounded-xl border border-amber-500/20">
-            <MapPin className="h-6 w-6" />
-          </div>
-        </div>
+        </TiltCard>
 
         {/* Network Clusters */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800 flex items-center justify-between">
-          <div>
-            <span className="text-[10px] text-slate-500 uppercase font-bold block">Network Clusters</span>
-            <span className="text-2xl font-bold text-violet-450 mt-1 block">
-              {stats.networkClusters}
-            </span>
-            <span className="text-[9px] text-violet-500 mt-1 block">Identified Rings</span>
+        <TiltCard maxRotation={8} glowOpacity={0.12}>
+          <div className="hud-panel glass-panel p-5 rounded-2xl border border-slate-800 flex items-center justify-between h-full min-h-[110px]">
+            <div className="hud-bracket hud-bracket-tl"></div>
+            <div className="hud-bracket hud-bracket-tr"></div>
+            <div className="hud-bracket hud-bracket-bl"></div>
+            <div className="hud-bracket hud-bracket-br"></div>
+            <div>
+              <span className="text-[10px] text-slate-500 uppercase font-bold block">Network Clusters</span>
+              <span className="text-2xl font-bold text-violet-450 mt-1 block">
+                {stats.networkClusters}
+              </span>
+              <span className="text-[9px] text-violet-500 mt-1 block">Identified Rings</span>
+            </div>
+            <div className="p-3 bg-violet-950/40 text-violet-500 rounded-xl border border-violet-500/20">
+              <Network className="h-6 w-6" />
+            </div>
           </div>
-          <div className="p-3 bg-violet-950/40 text-violet-500 rounded-xl border border-violet-500/20">
-            <Network className="h-6 w-6" />
-          </div>
-        </div>
+        </TiltCard>
 
       </div>
 
       {/* Main Grid: Map & Alerts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
         
         {/* Left 2 Cols: Mini Map & Network Cluster List */}
         <div className="lg:col-span-2 space-y-8">
           
           {/* Mini Geospatial Map */}
-          <div className="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+          <div className="hud-panel glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+            <div className="hud-bracket hud-bracket-tl"></div>
+            <div className="hud-bracket hud-bracket-tr"></div>
+            <div className="hud-bracket hud-bracket-bl"></div>
+            <div className="hud-bracket hud-bracket-br"></div>
             <div className="p-4 border-b border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-brand-teal" />
                 <span className="text-xs font-bold uppercase text-white">Geospatial Threat Tracking Map</span>
               </div>
-              <a href="/crime-map" className="text-[10px] font-bold text-brand-teal hover:underline flex items-center gap-0.5">
+              <a href="#/crime-map" className="text-[10px] font-bold text-brand-teal hover:underline flex items-center gap-0.5">
                 <span>View Full Map</span>
                 <ArrowRight className="h-3 w-3" />
               </a>
@@ -229,13 +269,17 @@ const CommandCenter: React.FC = () => {
           </div>
 
           {/* Network Clusters List */}
-          <div className="glass-panel p-6 rounded-2xl border border-slate-800">
+          <div className="hud-panel glass-panel p-6 rounded-2xl border border-slate-800">
+            <div className="hud-bracket hud-bracket-tl"></div>
+            <div className="hud-bracket hud-bracket-tr"></div>
+            <div className="hud-bracket hud-bracket-bl"></div>
+            <div className="hud-bracket hud-bracket-br"></div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Network className="h-4 w-4 text-brand-teal" />
                 <span className="text-xs font-bold uppercase text-white">Suspected Scam Ring Intelligence</span>
               </div>
-              <a href="/network-graph" className="text-[10px] font-bold text-brand-teal hover:underline flex items-center gap-0.5">
+              <a href="#/network-graph" className="text-[10px] font-bold text-brand-teal hover:underline flex items-center gap-0.5">
                 <span>Investigate Linkages</span>
                 <ArrowRight className="h-3 w-3" />
               </a>
@@ -272,7 +316,11 @@ const CommandCenter: React.FC = () => {
 
         {/* Right 1 Col: Live Alert Stream Feed */}
         <div className="lg:col-span-1">
-          <div className="glass-panel p-6 rounded-2xl border border-slate-800 h-full flex flex-col justify-between max-h-[580px]">
+          <div className="hud-panel glass-panel p-6 rounded-2xl border border-slate-800 h-full flex flex-col justify-between max-h-[580px]">
+            <div className="hud-bracket hud-bracket-tl"></div>
+            <div className="hud-bracket hud-bracket-tr"></div>
+            <div className="hud-bracket hud-bracket-bl"></div>
+            <div className="hud-bracket hud-bracket-br"></div>
             <div>
               <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
                 <div className="flex items-center gap-2">
@@ -280,7 +328,7 @@ const CommandCenter: React.FC = () => {
                   <span className="text-xs font-bold uppercase text-white">Live Threat Stream</span>
                 </div>
                 <span className="px-2 py-0.5 bg-slate-900 border border-slate-800 text-[9px] text-slate-400 font-bold rounded">
-                  FEED INTERVAL: 8s
+                  FEED: 8s
                 </span>
               </div>
 
@@ -289,7 +337,7 @@ const CommandCenter: React.FC = () => {
                 {alerts.map((item) => (
                   <div
                     key={item.id}
-                    className={`p-3 rounded-xl border text-left bg-slate-950/40 transition-all duration-300 animate-[fadeIn_0.5s_ease-out] ${
+                    className={`p-3 rounded-xl border text-left bg-slate-950/40 transition-all duration-300 ${
                       item.severity === 'high' ? 'border-red-950 hover:border-red-900' : 'border-slate-850 hover:border-slate-800'
                     }`}
                   >
