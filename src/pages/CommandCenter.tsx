@@ -182,7 +182,7 @@ const CommandCenter: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-brand-darkbg text-slate-150 p-6 sm:p-8 space-y-8 font-mono relative overflow-hidden">
+    <div className="min-h-[calc(100vh-4rem)] bg-transparent text-slate-150 p-6 sm:p-8 space-y-8 font-mono relative overflow-hidden">
       
       {/* 3D Perspective HUD Grid */}
       <div className="hud-grid-background opacity-45">

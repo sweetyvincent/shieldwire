@@ -68,7 +68,7 @@ const Home: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col justify-between bg-slate-50 dark:bg-slate-900 transition-colors duration-300 relative overflow-hidden">
+    <div className="min-h-[calc(100vh-4rem)] flex flex-col justify-between bg-transparent transition-colors duration-300 relative overflow-hidden">
       
       {/* 3D Grid Backdrop */}
       <div className="hud-grid-background opacity-70">
