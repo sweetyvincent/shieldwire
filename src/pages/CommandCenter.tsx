@@ -3,7 +3,7 @@ import { useTheme } from '../context/ThemeContext.tsx';
 import TiltCard from '../components/TiltCard.tsx';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import L from 'leaflet';
-import { Activity, ShieldAlert, ShieldX, TrendingUp, AlertCircle, MapPin, Network, ArrowRight } from 'lucide-react';
+import { Activity, ShieldAlert, ShieldX, TrendingUp, AlertCircle, MapPin, Network, ArrowRight, Play } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 
 interface Stats {
@@ -63,6 +63,13 @@ const CommandCenter: React.FC = () => {
     { id: '3', timestamp: new Date(Date.now() - 32000).toISOString(), city: 'Bengaluru', type: 'counterfeit', message: 'Fake ₹500 note reported at private banking kiosk.', severity: 'high' }
   ]);
 
+  const [mapMarkers, setMapMarkers] = useState<[number, number][]>([
+    [19.0760, 72.8777], // Mumbai
+    [28.7041, 77.1025], // Delhi
+    [12.9716, 77.5946], // Bengaluru
+    [17.3850, 78.4867]  // Hyderabad
+  ]);
+
   // Fetch live statistics
   useEffect(() => {
     const fetchStats = async () => {
@@ -103,10 +110,76 @@ const CommandCenter: React.FC = () => {
         timestamp: new Date().toISOString()
       };
       setAlerts((prev) => [newAlert, ...prev.slice(0, 7)]);
+      
+      // Auto-inject random markers onto map occasionally
+      if (Math.random() > 0.4) {
+        const latOffset = (Math.random() - 0.5) * 5;
+        const lngOffset = (Math.random() - 0.5) * 5;
+        setMapMarkers((prev) => [[20.5937 + latOffset, 78.9629 + lngOffset], ...prev.slice(0, 8)]);
+      }
     }, 8000);
 
     return () => clearInterval(interval);
   }, []);
+
+  // Manual Demonstration Trigger (Injects a custom threat vector)
+  const injectThreat = (type: 'arrest' | 'upi' | 'ficn') => {
+    let newAlert: AlertFeedItem;
+    let newMarker: [number, number];
+    let addedFunds = 0;
+
+    if (type === 'arrest') {
+      newAlert = {
+        id: `inj-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        city: 'New Delhi (NCR)',
+        type: 'digital_arrest',
+        message: 'INJECTED: Urgent Aadhaar legal fraud threat detected. Immediate block protocol deployed.',
+        amount: '₹8.5 Lakhs',
+        severity: 'high'
+      };
+      newMarker = [28.6139, 77.2090]; // Delhi
+      addedFunds = 850000;
+    } else if (type === 'upi') {
+      newAlert = {
+        id: `inj-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        city: 'Kolkata',
+        type: 'upi_fraud',
+        message: 'INJECTED: High-density phishing QR code sweep running under fake gas bill refunds.',
+        amount: '₹35,000',
+        severity: 'medium'
+      };
+      newMarker = [22.5726, 88.3639]; // Kolkata
+      addedFunds = 35000;
+    } else {
+      newAlert = {
+        id: `inj-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        city: 'Patna',
+        type: 'counterfeit',
+        message: 'INJECTED: FICN batch seized at wholesale banking chest. 48 fakes flagged.',
+        amount: '₹24,000',
+        severity: 'high'
+      };
+      newMarker = [25.5941, 85.1376]; // Patna
+      addedFunds = 24000;
+    }
+
+    // Append to feeds and updates stats
+    setAlerts((prev) => [newAlert, ...prev]);
+    setMapMarkers((prev) => [newMarker, ...prev]);
+    setStats((prev) => {
+      const scams = prev.totalScamsFlagged + 1;
+      const funds = prev.amountSavedINR + addedFunds;
+      return {
+        ...prev,
+        totalScamsFlagged: scams,
+        amountSavedINR: funds,
+        amountSavedDisplay: `₹${(funds / 10000000).toFixed(2)} Cr`
+      };
+    });
+  };
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-brand-darkbg text-slate-150 p-6 sm:p-8 space-y-8 font-mono relative overflow-hidden">
@@ -229,7 +302,7 @@ const CommandCenter: React.FC = () => {
       {/* Main Grid: Map & Alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
         
-        {/* Left 2 Cols: Mini Map & Network Cluster List */}
+        {/* Left 2 Cols: Mini Map, Network Cluster & Threat Injector */}
         <div className="lg:col-span-2 space-y-8">
           
           {/* Mini Geospatial Map */}
@@ -260,54 +333,95 @@ const CommandCenter: React.FC = () => {
                 <TileLayer
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
-                <Marker position={[19.0760, 72.8777]} icon={miniMapIcon} />
-                <Marker position={[28.7041, 77.1025]} icon={miniMapIcon} />
-                <Marker position={[12.9716, 77.5946]} icon={miniMapIcon} />
-                <Marker position={[17.3850, 78.4867]} icon={miniMapIcon} />
+                {mapMarkers.map((pos, idx) => (
+                  <Marker key={idx} position={pos} icon={miniMapIcon} />
+                ))}
               </MapContainer>
             </div>
           </div>
 
-          {/* Network Clusters List */}
-          <div className="hud-panel glass-panel p-6 rounded-2xl border border-slate-800">
-            <div className="hud-bracket hud-bracket-tl"></div>
-            <div className="hud-bracket hud-bracket-tr"></div>
-            <div className="hud-bracket hud-bracket-bl"></div>
-            <div className="hud-bracket hud-bracket-br"></div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Network className="h-4 w-4 text-brand-teal" />
-                <span className="text-xs font-bold uppercase text-white">Suspected Scam Ring Intelligence</span>
+          {/* Bottom Grid: Network Clusters and Demonstration Control */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Network Clusters List */}
+            <div className="hud-panel glass-panel p-5 rounded-2xl border border-slate-800 flex flex-col justify-between">
+              <div className="hud-bracket hud-bracket-tl"></div>
+              <div className="hud-bracket hud-bracket-tr"></div>
+              <div className="hud-bracket hud-bracket-bl"></div>
+              <div className="hud-bracket hud-bracket-br"></div>
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <Network className="h-4 w-4 text-brand-teal" />
+                    <span className="text-[11px] font-bold uppercase text-white">Syndicate Intelligence</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="p-2.5 bg-slate-900/60 border border-slate-850 rounded-xl flex items-center justify-between text-[11px]">
+                    <div className="space-y-0.5">
+                      <span className="font-bold text-brand-teal block">Cluster A — CBI Impersonators</span>
+                      <span className="text-[9px] text-slate-500">7 phone nodes • Mumbai-NCR</span>
+                    </div>
+                    <span className="px-1.5 py-0.5 bg-red-950/50 text-brand-red border border-red-500/20 font-bold rounded">95% RISK</span>
+                  </div>
+
+                  <div className="p-2.5 bg-slate-900/60 border border-slate-850 rounded-xl flex items-center justify-between text-[11px]">
+                    <div className="space-y-0.5">
+                      <span className="font-bold text-brand-teal block">Cluster B — UPI Phishing Mule</span>
+                      <span className="text-[9px] text-slate-500">6 VPA nodes • Jamtara-Bharatpur</span>
+                    </div>
+                    <span className="px-1.5 py-0.5 bg-amber-950/50 text-amber-500 border border-amber-500/20 font-bold rounded">92% RISK</span>
+                  </div>
+                </div>
               </div>
-              <a href="#/network-graph" className="text-[10px] font-bold text-brand-teal hover:underline flex items-center gap-0.5">
-                <span>Investigate Linkages</span>
+
+              <a href="#/network-graph" className="text-[10px] font-bold text-brand-teal hover:underline flex items-center gap-0.5 mt-4">
+                <span>View Full Relational Graph</span>
                 <ArrowRight className="h-3 w-3" />
               </a>
             </div>
 
-            <div className="space-y-3">
-              <div className="p-3 bg-slate-900/60 border border-slate-850 rounded-xl flex items-center justify-between text-xs">
-                <div className="space-y-1">
-                  <span className="font-bold text-brand-teal block">Cluster A — Fake CBI Digital Arrest</span>
-                  <span className="text-[10px] text-slate-500">7 Connected phone/IMEI nodes • Mumbai-NCR origin</span>
+            {/* Demo Command Controller */}
+            <div className="hud-panel glass-panel p-5 rounded-2xl border border-slate-800 flex flex-col justify-between">
+              <div className="hud-bracket hud-bracket-tl"></div>
+              <div className="hud-bracket hud-bracket-tr"></div>
+              <div className="hud-bracket hud-bracket-bl"></div>
+              <div className="hud-bracket hud-bracket-br"></div>
+              
+              <div>
+                <div className="flex items-center gap-2 mb-3">
+                  <Play className="h-4 w-4 text-brand-teal" />
+                  <span className="text-[11px] font-bold uppercase text-white">Demonstration Control Panel</span>
                 </div>
-                <span className="px-2 py-0.5 bg-red-950/50 text-brand-red border border-red-500/20 font-bold rounded">95% RISK</span>
+                <p className="text-[10px] text-slate-400 leading-normal mb-4">
+                  Inject live simulated threats directly into the monitoring node to present real-time detection telemetry and tracking.
+                </p>
               </div>
 
-              <div className="p-3 bg-slate-900/60 border border-slate-850 rounded-xl flex items-center justify-between text-xs">
-                <div className="space-y-1">
-                  <span className="font-bold text-brand-teal block">Cluster B — UPI Refund Phishing Network</span>
-                  <span className="text-[10px] text-slate-500">6 Connected VPAs/mule nodes • Jamtara-Bharatpur origin</span>
-                </div>
-                <span className="px-2 py-0.5 bg-amber-950/50 text-amber-500 border border-amber-500/20 font-bold rounded">92% RISK</span>
-              </div>
+              <div className="grid grid-cols-1 gap-2.5">
+                <button
+                  onClick={() => injectThreat('arrest')}
+                  className="w-full py-2 bg-red-950/40 text-brand-red border border-red-500/20 hover:bg-red-950/80 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <ShieldAlert className="h-3.5 w-3.5" />
+                  <span>Inject CBI Scam (Delhi)</span>
+                </button>
+                
+                <button
+                  onClick={() => injectThreat('upi')}
+                  className="w-full py-2 bg-amber-955/40 text-amber-500 border border-amber-500/20 hover:bg-amber-950/80 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <AlertCircle className="h-3.5 w-3.5" />
+                  <span>Inject UPI Phishing (Kolkata)</span>
+                </button>
 
-              <div className="p-3 bg-slate-900/60 border border-slate-850 rounded-xl flex items-center justify-between text-xs">
-                <div className="space-y-1">
-                  <span className="font-bold text-brand-teal block">Cluster C — FICN Distribution Ring</span>
-                  <span className="text-[10px] text-slate-500">5 Connected device/bank nodes • Malda-Kolkata node</span>
-                </div>
-                <span className="px-2 py-0.5 bg-violet-950/50 text-violet-400 border border-violet-500/20 font-bold rounded">91% RISK</span>
+                <button
+                  onClick={() => injectThreat('ficn')}
+                  className="w-full py-2 bg-violet-955/40 text-violet-400 border border-violet-500/20 hover:bg-violet-950/80 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Network className="h-3.5 w-3.5" />
+                  <span>Inject FICN Seizure (Patna)</span>
+                </button>
               </div>
             </div>
           </div>
