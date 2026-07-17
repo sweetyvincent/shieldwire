@@ -65,25 +65,38 @@ const Canvas3DBackground: React.FC = () => {
       });
     }
     
-    const angleY = 0.0006; // slow Y rotation
-    const angleX = 0.0003; // slow X rotation
+    const angleY = 0.0006; // Y axis rotation speed
+    const angleX = 0.0003; // X axis rotation speed
     
     let targetMouseX = 0;
     let targetMouseY = 0;
     let mouseX = 0;
     let mouseY = 0;
     
+    // Exact cursor tracker coordinates
+    let actualMouseX = 0;
+    let actualMouseY = 0;
+    let isMouseOnScreen = false;
+    
     const handleMouseMove = (e: MouseEvent) => {
       targetMouseX = (e.clientX - width / 2) * 0.03;
       targetMouseY = (e.clientY - height / 2) * 0.03;
+      actualMouseX = e.clientX;
+      actualMouseY = e.clientY;
+      isMouseOnScreen = true;
     };
+    
+    const handleMouseLeave = () => {
+      isMouseOnScreen = false;
+    };
+    
+    window.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseleave', handleMouseLeave);
     
     const handleResize = () => {
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
     };
-    
-    window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('resize', handleResize);
     
     const perspective = 500;
@@ -97,7 +110,7 @@ const Canvas3DBackground: React.FC = () => {
     const render = () => {
       ctx.clearRect(0, 0, width, height);
       
-      // Lag filter/inertia on mouse movements
+      // Lag filter on rotation pivot coordinates
       mouseX += (targetMouseX - mouseX) * 0.05;
       mouseY += (targetMouseY - mouseY) * 0.05;
       
@@ -126,6 +139,24 @@ const Canvas3DBackground: React.FC = () => {
         p.py = y2 * scale + height / 2;
       });
       
+      // Apply elastic gravitational warp around the actual mouse coordinates
+      if (isMouseOnScreen) {
+        points.forEach((p) => {
+          const dx = p.px - actualMouseX;
+          const dy = p.py - actualMouseY;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const warpRadius = 130; // range of cursor influence
+          
+          if (dist < warpRadius && dist > 0) {
+            const force = (warpRadius - dist) / warpRadius; // force profile (0-1)
+            const push = force * 38; // push magnitude in pixels
+            
+            p.px += (dx / dist) * push;
+            p.py += (dy / dist) * push;
+          }
+        });
+      }
+      
       // Draw network lines connecting close security identifiers
       const maxDistance = 160;
       
@@ -146,7 +177,6 @@ const Canvas3DBackground: React.FC = () => {
             ctx.moveTo(p1.px, p1.py);
             ctx.lineTo(p2.px, p2.py);
             
-            // Red lines represent potential compromised vectors, teal are standard linkages
             if (p1.isAlert || p2.isAlert) {
               ctx.strokeStyle = `${secondaryColor}${alpha * 1.3})`;
             } else {
@@ -161,15 +191,13 @@ const Canvas3DBackground: React.FC = () => {
       // Draw symbols & glyph label nodes
       points.forEach((p) => {
         const scale = perspective / (p.z + distance + perspective);
-        const alpha = ((p.z + radius) / (radius * 2)) * 0.45 + 0.15; // depth opacity
+        const alpha = ((p.z + radius) / (radius * 2)) * 0.45 + 0.15;
         
-        // Font sizing scales with 3D depth perspective
         const fontSize = Math.max(8, Math.floor(11 * scale * 1.4));
         ctx.font = `${fontSize}px "Fira Code", monospace`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         
-        // Select coloring
         if (p.isAlert) {
           ctx.fillStyle = `${secondaryColor}${alpha * 1.4})`;
         } else {
@@ -179,6 +207,38 @@ const Canvas3DBackground: React.FC = () => {
         ctx.fillText(p.label, p.px, p.py);
       });
       
+      // Draw tactical scanning HUD reticle around the cursor
+      if (isMouseOnScreen) {
+        // Outer scan-radius indicator
+        ctx.beginPath();
+        ctx.arc(actualMouseX, actualMouseY, 130, 0, Math.PI * 2);
+        ctx.strokeStyle = isDark ? 'rgba(14, 165, 165, 0.025)' : 'rgba(30, 42, 94, 0.02)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Inner glowing core
+        ctx.beginPath();
+        ctx.arc(actualMouseX, actualMouseY, 4, 0, Math.PI * 2);
+        ctx.fillStyle = isDark ? 'rgba(14, 165, 165, 0.2)' : 'rgba(30, 42, 94, 0.15)';
+        ctx.fill();
+        
+        // Reticle ticks
+        ctx.strokeStyle = isDark ? 'rgba(14, 165, 165, 0.12)' : 'rgba(30, 42, 94, 0.08)';
+        ctx.lineWidth = 0.75;
+        
+        // Horizontal vector line
+        ctx.beginPath();
+        ctx.moveTo(actualMouseX - 12, actualMouseY);
+        ctx.lineTo(actualMouseX + 12, actualMouseY);
+        ctx.stroke();
+        
+        // Vertical vector line
+        ctx.beginPath();
+        ctx.moveTo(actualMouseX, actualMouseY - 12);
+        ctx.lineTo(actualMouseX, actualMouseY + 12);
+        ctx.stroke();
+      }
+      
       animationFrameId = requestAnimationFrame(render);
     };
     
@@ -186,6 +246,7 @@ const Canvas3DBackground: React.FC = () => {
     
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseleave', handleMouseLeave);
       window.removeEventListener('resize', handleResize);
       cancelAnimationFrame(animationFrameId);
     };
