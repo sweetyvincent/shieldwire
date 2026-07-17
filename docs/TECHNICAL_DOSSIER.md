@@ -2,7 +2,7 @@
 
 **Project Name:** ShieldWire — Real-Time Cyber Crime & Trust Analytics  
 **Version:** 1.2.0  
-**Author:** Antigravity Coding Assistant  
+**Author:** SWEETY VINCENT  
 **Date:** July 17, 2026  
 **Security Classification:** RESTRICTED // LAW ENFORCEMENT & PUBLIC SAFETY CODES  
 
