@@ -7,7 +7,26 @@ interface Point3D {
   z: number;
   px: number; // projected x
   py: number; // projected y
+  label: string;
+  isAlert: boolean;
 }
+
+const PROBLEM_SYMBOLS = [
+  { text: '₹', isAlert: false },
+  { text: 'UPI', isAlert: true },
+  { text: '1930', isAlert: false },
+  { text: '🔒', isAlert: false },
+  { text: 'CBI', isAlert: true },
+  { text: 'MULE', isAlert: true },
+  { text: 'RISK', isAlert: true },
+  { text: 'IP', isAlert: true },
+  { text: 'SIM', isAlert: true },
+  { text: 'SMS', isAlert: true },
+  { text: 'SECURE', isAlert: false },
+  { text: 'POLICE', isAlert: true },
+  { text: 'Aadhaar', isAlert: true },
+  { text: 'PORT', isAlert: false }
+];
 
 const Canvas3DBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -24,27 +43,30 @@ const Canvas3DBackground: React.FC = () => {
     let height = (canvas.height = window.innerHeight);
     
     // Create 3D points
-    const pointCount = 75;
+    const pointCount = 65;
     const points: Point3D[] = [];
     const radius = Math.min(width, height) * 0.45;
     
     for (let i = 0; i < pointCount; i++) {
-      // Distribute points spherically or randomly in a box
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(Math.random() * 2 - 1);
-      const r = radius * (0.6 + Math.random() * 0.4);
+      const r = radius * (0.55 + Math.random() * 0.45);
+      
+      const symbolDef = PROBLEM_SYMBOLS[i % PROBLEM_SYMBOLS.length];
       
       points.push({
         x: r * Math.sin(phi) * Math.cos(theta),
         y: r * Math.sin(phi) * Math.sin(theta),
         z: r * Math.cos(phi),
         px: 0,
-        py: 0
+        py: 0,
+        label: symbolDef.text,
+        isAlert: symbolDef.isAlert
       });
     }
     
-    const angleY = 0.0008; // initial Y rotation speed
-    const angleX = 0.0004; // initial X rotation speed
+    const angleY = 0.0006; // slow Y rotation
+    const angleX = 0.0003; // slow X rotation
     
     let targetMouseX = 0;
     let targetMouseY = 0;
@@ -52,8 +74,8 @@ const Canvas3DBackground: React.FC = () => {
     let mouseY = 0;
     
     const handleMouseMove = (e: MouseEvent) => {
-      targetMouseX = (e.clientX - width / 2) * 0.04;
-      targetMouseY = (e.clientY - height / 2) * 0.04;
+      targetMouseX = (e.clientX - width / 2) * 0.03;
+      targetMouseY = (e.clientY - height / 2) * 0.03;
     };
     
     const handleResize = () => {
@@ -75,13 +97,12 @@ const Canvas3DBackground: React.FC = () => {
     const render = () => {
       ctx.clearRect(0, 0, width, height);
       
-      // Interpolate mouse coordinates for inertia (lag filter)
+      // Lag filter/inertia on mouse movements
       mouseX += (targetMouseX - mouseX) * 0.05;
       mouseY += (targetMouseY - mouseY) * 0.05;
       
-      // Additional rotation speeds influenced by mouse position
-      const currentAngleY = angleY + mouseX * 0.00005;
-      const currentAngleX = angleX + mouseY * 0.00005;
+      const currentAngleY = angleY + mouseX * 0.00004;
+      const currentAngleX = angleX + mouseY * 0.00004;
       
       const cosY = Math.cos(currentAngleY);
       const sinY = Math.sin(currentAngleY);
@@ -90,11 +111,9 @@ const Canvas3DBackground: React.FC = () => {
       
       // Rotate and project points
       points.forEach((p) => {
-        // Rotate around Y axis
         const x1 = p.x * cosY - p.z * sinY;
         const z1 = p.z * cosY + p.x * sinY;
         
-        // Rotate around X axis
         const y2 = p.y * cosX - z1 * sinX;
         const z2 = z1 * cosX + p.y * sinX;
         
@@ -102,14 +121,13 @@ const Canvas3DBackground: React.FC = () => {
         p.y = y2;
         p.z = z2;
         
-        // Perspective projection
         const scale = perspective / (z2 + distance + perspective);
         p.px = x1 * scale + width / 2;
         p.py = y2 * scale + height / 2;
       });
       
-      // Draw lines between close points
-      const maxDistance = 150;
+      // Draw network lines connecting close security identifiers
+      const maxDistance = 160;
       
       for (let i = 0; i < points.length; i++) {
         const p1 = points[i];
@@ -123,37 +141,42 @@ const Canvas3DBackground: React.FC = () => {
           const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
           
           if (dist < maxDistance) {
-            const alpha = (1 - dist / maxDistance) * 0.12;
+            const alpha = (1 - dist / maxDistance) * 0.1;
             ctx.beginPath();
             ctx.moveTo(p1.px, p1.py);
             ctx.lineTo(p2.px, p2.py);
             
-            // Highlight lines connecting node clusters in red (alert status)
-            if (i % 7 === 0 && j % 7 === 0) {
-              ctx.strokeStyle = `${secondaryColor}${alpha * 1.5})`;
+            // Red lines represent potential compromised vectors, teal are standard linkages
+            if (p1.isAlert || p2.isAlert) {
+              ctx.strokeStyle = `${secondaryColor}${alpha * 1.3})`;
             } else {
               ctx.strokeStyle = `${primaryColor}${alpha})`;
             }
-            ctx.lineWidth = 0.65;
+            ctx.lineWidth = 0.55;
             ctx.stroke();
           }
         }
       }
       
-      // Draw points
-      points.forEach((p, idx) => {
-        const baseSize = p.z > 0 ? 2.5 : 1.2;
+      // Draw symbols & glyph label nodes
+      points.forEach((p) => {
         const scale = perspective / (p.z + distance + perspective);
-        const alpha = ((p.z + radius) / (radius * 2)) * 0.45 + 0.15; // depth-based opacity
+        const alpha = ((p.z + radius) / (radius * 2)) * 0.45 + 0.15; // depth opacity
         
-        ctx.beginPath();
-        ctx.arc(p.px, p.py, baseSize * scale * 1.6, 0, Math.PI * 2);
-        if (idx % 7 === 0) {
-          ctx.fillStyle = `${secondaryColor}${alpha * 1.5})`;
+        // Font sizing scales with 3D depth perspective
+        const fontSize = Math.max(8, Math.floor(11 * scale * 1.4));
+        ctx.font = `${fontSize}px "Fira Code", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        
+        // Select coloring
+        if (p.isAlert) {
+          ctx.fillStyle = `${secondaryColor}${alpha * 1.4})`;
         } else {
           ctx.fillStyle = `${primaryColor}${alpha})`;
         }
-        ctx.fill();
+        
+        ctx.fillText(p.label, p.px, p.py);
       });
       
       animationFrameId = requestAnimationFrame(render);
