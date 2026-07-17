@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useTheme } from '../context/ThemeContext.tsx';
 import TiltCard from '../components/TiltCard.tsx';
-import { Upload, HelpCircle, CheckCircle2, XCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { Upload, HelpCircle, CheckCircle2, XCircle, AlertCircle, Loader2, Camera, CameraOff } from 'lucide-react';
 
 interface FeatureCheck {
   feature: string;
@@ -25,12 +25,77 @@ const CurrencyScanner: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
 
+  // Live Camera states
+  const [isCameraActive, setIsCameraActive] = useState(false);
+  const [videoStream, setVideoStream] = useState<MediaStream | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0];
       setFile(selectedFile);
       setPreviewUrl(URL.createObjectURL(selectedFile));
       setResult(null);
+      stopCamera();
+    }
+  };
+
+  const startCamera = async () => {
+    try {
+      setResult(null);
+      setPreviewUrl(null);
+      setFile(null);
+      
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+      
+      setVideoStream(stream);
+      setIsCameraActive(true);
+      
+      // Delay source assignment slightly to let React mount the video node
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      }, 100);
+    } catch (err) {
+      console.error('Failed to access camera:', err);
+      alert('Camera access denied or unavailable. Please upload a file instead.');
+    }
+  };
+
+  const stopCamera = () => {
+    if (videoStream) {
+      videoStream.getTracks().forEach(track => track.stop());
+      setVideoStream(null);
+    }
+    setIsCameraActive(false);
+  };
+
+  const capturePhoto = () => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg');
+      setPreviewUrl(dataUrl);
+
+      // Convert captured base64 URL to file blob for API compatibility
+      fetch(dataUrl)
+        .then(res => res.blob())
+        .then(blob => {
+          const capturedFile = new File([blob], 'captured-note.jpg', { type: 'image/jpeg' });
+          setFile(capturedFile);
+        });
+
+      stopCamera();
     }
   };
 
@@ -143,13 +208,13 @@ const CurrencyScanner: React.FC = () => {
           Counterfeit Currency Scanner
         </h2>
         <p className="mt-2 text-slate-600 dark:text-slate-400">
-          Upload a high-resolution photograph of a ₹500 or ₹2000 note. Our visual verification engine checks security threads, intaglio prints, serial sizing, and microprinting alignment.
+          Upload a high-resolution photograph or capture a photo live using your camera. Checks security threads, watermarks, and serial number patterns.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
         
-        {/* Left Side: Upload & Preview */}
+        {/* Left Side: Upload, Live Camera & Preview */}
         <div className="space-y-6">
           <div className="hud-panel bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
             <div className="hud-bracket hud-bracket-tl"></div>
@@ -158,46 +223,96 @@ const CurrencyScanner: React.FC = () => {
             <div className="hud-bracket hud-bracket-br"></div>
             
             <h3 className="text-md font-bold text-slate-900 dark:text-white mb-4">
-              Banknote Image Source
+              Banknote Input Source
             </h3>
 
-            {/* Drag Drop Area */}
-            <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-8 text-center bg-slate-50 dark:bg-slate-900 hover:bg-slate-100/50 dark:hover:bg-slate-900/50 transition-colors flex flex-col items-center justify-center">
-              <Upload className="h-10 w-10 text-slate-400 mb-3" />
-              <p className="text-sm font-semibold text-slate-750 dark:text-slate-200 mb-1">
-                Drag and drop image here
-              </p>
-              <p className="text-xs text-slate-400 mb-4">
-                Supports JPG, PNG (Max 5MB)
-              </p>
-              
-              <input
-                type="file"
-                id="file-upload"
-                accept="image/*"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-              
-              <div className="flex flex-wrap justify-center gap-3">
-                <label
-                  htmlFor="file-upload"
-                  className="px-4 py-2 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-350 border border-slate-300 dark:border-slate-600 rounded-lg text-xs font-semibold cursor-pointer hover:bg-slate-50 transition-colors"
-                >
-                  Choose File
-                </label>
-                <button
-                  type="button"
-                  onClick={(e) => handleScan(e, true)}
-                  className="px-4 py-2 bg-brand-navy hover:bg-slate-900 dark:bg-brand-teal dark:hover:bg-teal-600 text-white rounded-lg text-xs font-semibold cursor-pointer shadow-sm transition-colors"
-                >
-                  Use Demo Note
-                </button>
+            {/* LIVE CAMERA CAPTURE HUD */}
+            {isCameraActive ? (
+              <div className="relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-black aspect-[16/10] flex items-center justify-center">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-full object-cover"
+                />
+                
+                {/* Visual Alignment Bracket overlay */}
+                <div className="absolute inset-8 border-2 border-dashed border-brand-teal/50 rounded-lg pointer-events-none flex flex-col items-center justify-center bg-brand-teal/5">
+                  <span className="text-[10px] font-mono font-bold bg-slate-900/85 text-brand-teal px-2 py-1 rounded tracking-wider uppercase">
+                    ALIGN BANKNOTE WITHIN FRAME
+                  </span>
+                </div>
+
+                {/* Camera control buttons overlay */}
+                <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-4 px-4">
+                  <button
+                    type="button"
+                    onClick={stopCamera}
+                    className="px-4 py-2 bg-slate-900/90 text-slate-350 border border-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 hover:bg-slate-950 transition-colors cursor-pointer"
+                  >
+                    <CameraOff className="h-3.5 w-3.5" />
+                    <span>Cancel</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={capturePhoto}
+                    className="px-5 py-2 bg-brand-teal text-white rounded-lg text-xs font-semibold flex items-center gap-1 hover:bg-teal-600 shadow-md transition-colors cursor-pointer"
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    <span>Capture Note</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              /* Drag Drop Area */
+              <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-8 text-center bg-slate-50 dark:bg-slate-900 hover:bg-slate-100/50 dark:hover:bg-slate-900/50 transition-colors flex flex-col items-center justify-center">
+                <Upload className="h-10 w-10 text-slate-400 mb-3" />
+                <p className="text-sm font-semibold text-slate-750 dark:text-slate-200 mb-1">
+                  Drag and drop image here
+                </p>
+                <p className="text-xs text-slate-400 mb-4">
+                  Supports JPG, PNG (Max 5MB)
+                </p>
+                
+                <input
+                  type="file"
+                  id="file-upload"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                
+                <div className="flex flex-wrap justify-center gap-2.5">
+                  <label
+                    htmlFor="file-upload"
+                    className="px-4 py-2 bg-white dark:bg-slate-800 text-slate-750 dark:text-slate-300 border border-slate-300 dark:border-slate-600 rounded-lg text-xs font-semibold cursor-pointer hover:bg-slate-50 transition-colors"
+                  >
+                    Choose File
+                  </label>
+                  
+                  <button
+                    type="button"
+                    onClick={startCamera}
+                    className="px-4 py-2 bg-white dark:bg-slate-800 text-slate-750 dark:text-slate-300 border border-slate-300 dark:border-slate-600 rounded-lg text-xs font-semibold flex items-center gap-1 hover:bg-slate-50 transition-colors cursor-pointer"
+                  >
+                    <Camera className="h-3.5 w-3.5 text-slate-500" />
+                    <span>Scan via Camera</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => handleScan(e, true)}
+                    className="px-4 py-2 bg-brand-navy hover:bg-slate-900 dark:bg-brand-teal dark:hover:bg-teal-600 text-white rounded-lg text-xs font-semibold cursor-pointer shadow-sm transition-colors"
+                  >
+                    Use Demo Note
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Image Preview */}
-            {previewUrl && (
+            {previewUrl && !isCameraActive && (
               <div className="mt-6">
                 <span className="block text-xs font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
                   Selected Banknote Preview:
@@ -331,10 +446,10 @@ const CurrencyScanner: React.FC = () => {
             <div className="h-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/30 rounded-2xl p-8 text-center flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 py-16">
               <HelpCircle className="h-12 w-12 stroke-1 mb-3" />
               <h4 className="text-md font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Awaiting Banknote Upload
+                Awaiting Banknote Input
               </h4>
               <p className="text-xs max-w-sm">
-                Select an image file of a banknote or trigger the "Use Demo Note" test note to run the visual classification checks.
+                Select an image file, capture a photo using your camera stream, or trigger the "Use Demo Note" test note to run the visual classification checks.
               </p>
             </div>
           )}
